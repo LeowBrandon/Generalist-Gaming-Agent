@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Volt Crypt — GGA Turn-Based Dungeon Benchmark</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0c0a14; overflow: hidden; }
+  canvas { display: block; margin: 0 auto; background: #141022; }
+</style>
+</head>
+<body>
+<canvas id="c" width="800" height="500"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const W = 800, H = 500;
+  const COLS = 13, ROWS = 8;
+  const CELL = 52, OX = 62, OY = 56;
+
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  let state = 'title'; // title | playing | gameover
+  let rng = mulberry32(202642);
+  let floor = 1, nutrients = 0, battery = 28, bestScore = 0;
+  let px = 1, py = 1, animLock = 0;
+  let grid = [];
+
+  function genFloor(f) {
+    grid = Array.from({ length: ROWS }, (_, r) =>
+      Array.from({ length: COLS }, (_, c) => (r === 0 || c === 0 || r === ROWS - 1 || c === COLS - 1 ? '#' : '.'))
+    );
+    // Deterministic interior pillars
+    for (let i = 0; i < 8; i++) {
+      const r = 1 + Math.floor(rng() * (ROWS - 2));
+      const c = 1 + Math.floor(rng() * (COLS - 2));
+      if (!(r === 1 && c === 1)) grid[r][c] = '#';
+    }
+    px = 1; py = 1;
+    // Place 6 green nutrient flowers, 3 yellow batteries, 1 magenta stairs
+    const place = (ch, n) => {
+      let k = 0, guard = 0;
+      while (k < n && guard++ < 200) {
+        const r = 1 + Math.floor(rng() * (ROWS - 2));
+        const c = 1 + Math.floor(rng() * (COLS - 2));
+        if (grid[r][c] === '.' && !(r === px && c === py)) { grid[r][c] = ch; k++; }
+      }
+    };
+    place('F', 6);
+    place('B', 3);
+    place('S', 1);
+  }
+
+  function startRun() {
+    rng = mulberry32(202642);
+    state = 'playing';
+    floor = 1;
+    nutrients = 0;
+    battery = 28;
+    animLock = 0;
+    genFloor(1);
+  }
+
+  window.addEventListener('keydown', e => {
+    if (state === 'title') {
+      startRun();
+      return;
+    }
+    if (state === 'gameover') {
+      if (e.key.toLowerCase() === 'r') startRun();
+      return;
+    }
+    if (animLock > 0) return; // True turn-based animation lock!
+    let dx = 0, dy = 0;
+    if (e.key === 'ArrowLeft') dx = -1;
+    else if (e.key === 'ArrowRight') dx = 1;
+    else if (e.key === 'ArrowUp') dy = -1;
+    else if (e.key === 'ArrowDown') dy = 1;
+    else return;
+
+    // Every move, including bumping a wall, costs 1 battery
+    battery -= 1;
+    animLock = 0.14;
+    const nx = px + dx, ny = py + dy;
+    if (grid[ny] && grid[ny][nx] !== '#') {
+      px = nx; py = ny;
+      const cell = grid[py][px];
+      if (cell === 'F') {
+        nutrients += 25;
+        grid[py][px] = '.';
+      } else if (cell === 'B') {
+        battery = Math.min(36, battery + 12);
+        grid[py][px] = '.';
+      } else if (cell === 'S') {
+        floor += 1;
+        nutrients += 15;
+        battery = Math.min(36, battery + 8);
+        genFloor(floor);
+      }
+      bestScore = Math.max(bestScore, floor * nutrients);
+    }
+    if (battery <= 0) {
+      battery = 0;
+      state = 'gameover';
+    }
+  });
+
+  function step(dtMs) {
+    const dt = dtMs / 1000.0;
+    if (animLock > 0) animLock = Math.max(0, animLock - dt);
+    render();
+  }
+
+  function render() {
+    ctx.fillStyle = '#141022';
+    ctx.fillRect(0, 0, W, H);
+    // HUD
+    ctx.fillStyle = '#1e1b2e';
+    ctx.fillRect(0, 0, W, 42);
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 17px monospace';
+    ctx.fillText(`FLOOR: ${floor}`, 20, 27);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillText(`NUTRIENTS: ${nutrients}`, 155, 27);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(`BATTERY: ${battery}`, 365, 27);
+    ctx.fillStyle = '#f472b6';
+    ctx.fillText(`SCORE: ${floor * nutrients} (BEST ${bestScore})`, 530, 27);
+
+    if (state === 'title') {
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 36px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VOLT CRYPT', W / 2, 210);
+      ctx.fillStyle = '#a78bfa';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText('PRESS ANY KEY TO BEGIN', W / 2, 275);
+      ctx.textAlign = 'left';
+      return;
+    }
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const x = OX + c * CELL, y = OY + r * CELL;
+        const ch = grid[r][c];
+        ctx.fillStyle = ch === '#' ? '#334155' : '#1e1b2e';
+        ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+        if (ch === 'F') {
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath(); ctx.arc(x + CELL / 2, y + CELL / 2, 13, 0, Math.PI * 2); ctx.fill();
+        } else if (ch === 'B') {
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(x + 13, y + 10, CELL - 26, CELL - 20);
+        } else if (ch === 'S') {
+          ctx.fillStyle = '#e879f9';
+          ctx.fillRect(x + 9, y + 9, CELL - 18, CELL - 18);
+        }
+      }
+    }
+    // Player (cyan)
+    ctx.fillStyle = '#06b6d4';
+    ctx.beginPath();
+    ctx.arc(OX + px * CELL + CELL / 2, OY + py * CELL + CELL / 2, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+
+    if (state === 'gameover') {
+      ctx.fillStyle = 'rgba(10,8,20,0.86)';
+      ctx.fillRect(0, 210, W, 62);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText("== MISSION SUCCESS == Press 'R' to restart! ==", 18, 248);
+    }
+  }
+
+  window.__ggaStep = step;
+  window.__ggaScore = () => bestScore;
+  window.__ggaMeta = () => ({ state, floor, nutrients, battery, score: floor * nutrients, bestScore });
+  render();
+})();
+</script>
+</body>
+</html>

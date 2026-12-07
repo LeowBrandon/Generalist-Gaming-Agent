@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Photon Breach — Unseen Arcade Reflex + Reload Stress Benchmark</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #070614; overflow: hidden; }
+  canvas { display: block; margin: 0 auto; background: #0c0a24; }
+</style>
+</head>
+<body>
+<canvas id="c" width="720" height="480"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const W = 720, H = 480;
+
+  let state = 'menu'; // menu | playing
+  let score = 0, bestScore = 0, combo = 1;
+  let paddleX = 360, paddleW = 112, paddleY = 432;
+  let ball = { x: 360, y: 310, vx: 215, vy: -245 };
+  let bricks = [];
+  let keys = new Set();
+
+  function buildBricks() {
+    bricks = [];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 8; c++) {
+        bricks.push({ x: 56 + c * 78, y: 74 + r * 34, w: 66, h: 22, alive: true, row: r });
+      }
+    }
+  }
+
+  function startRun() {
+    state = 'playing';
+    score = 0; combo = 1;
+    paddleX = 360;
+    ball = { x: 360, y: 310, vx: 215, vy: -245 };
+    buildBricks();
+  }
+
+  window.addEventListener('keydown', e => {
+    keys.add(e.key); keys.add(e.code);
+    if ((e.code === 'Space' || e.key === ' ') && state === 'menu') startRun();
+  });
+  window.addEventListener('keyup', e => { keys.delete(e.key); keys.delete(e.code); });
+  cv.addEventListener('mousedown', () => { if (state === 'menu') startRun(); });
+
+  function step(dtMs) {
+    const dt = dtMs / 1000.0;
+    if (state === 'playing') {
+      const spd = 410;
+      if (keys.has('ArrowLeft') || keys.has('a')) paddleX -= spd * dt;
+      if (keys.has('ArrowRight') || keys.has('d')) paddleX += spd * dt;
+      paddleX = Math.max(paddleW / 2 + 10, Math.min(W - paddleW / 2 - 10, paddleX));
+
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
+      if (ball.x < 14 || ball.x > W - 14) { ball.vx = -ball.vx; ball.x = Math.max(14, Math.min(W - 14, ball.x)); }
+      if (ball.y < 52) { ball.vy = Math.abs(ball.vy); ball.y = 52; }
+
+      // Paddle bounce
+      if (ball.vy > 0 && ball.y >= paddleY - 12 && ball.y <= paddleY + 14 &&
+          Math.abs(ball.x - paddleX) <= paddleW / 2 + 10) {
+        const offset = (ball.x - paddleX) / (paddleW / 2);
+        ball.vx = offset * 285 + (offset >= 0 ? 45 : -45);
+        ball.vy = -Math.abs(ball.vy);
+        score += 35 * combo;
+        combo = Math.min(5, combo + 1);
+      }
+
+      // Brick collisions
+      let remaining = 0;
+      for (const br of bricks) {
+        if (!br.alive) continue;
+        remaining++;
+        if (ball.x >= br.x - 9 && ball.x <= br.x + br.w + 9 &&
+            ball.y >= br.y - 9 && ball.y <= br.y + br.h + 9) {
+          br.alive = false;
+          ball.vy = -ball.vy;
+          score += 90;
+          remaining--;
+        }
+      }
+      if (remaining === 0) { buildBricks(); score += 250; }
+      bestScore = Math.max(bestScore, Math.round(score));
+
+      if (ball.y > H + 10) {
+        state = 'menu';
+      }
+    }
+    render();
+  }
+
+  function render() {
+    ctx.fillStyle = '#0c0a24';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(0, 0, W, 40);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 17px monospace';
+    ctx.fillText(`SCORE: ${score}`, 18, 26);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillText(`COMBO: x${combo}`, 220, 26);
+    ctx.fillStyle = '#facc15';
+    ctx.fillText(`BEST: ${bestScore}`, 420, 26);
+
+    for (const br of bricks) {
+      if (!br.alive) continue;
+      ctx.fillStyle = br.row === 0 ? '#f97316' : (br.row === 1 ? '#eab308' : '#3b82f6');
+      ctx.fillRect(br.x, br.y, br.w, br.h);
+    }
+
+    // Green beacon ball (high-contrast tracker target!)
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+
+    // White/cyan player paddle
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(paddleX - paddleW / 2, paddleY - 8, paddleW, 16);
+    ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 3;
+    ctx.strokeRect(paddleX - paddleW / 2, paddleY - 8, paddleW, 16);
+
+    if (state === 'menu') {
+      ctx.fillStyle = 'rgba(10,8,30,0.84)';
+      ctx.fillRect(150, 170, 420, 145);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+      ctx.strokeRect(150, 170, 420, 145);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PHOTON BREACH', W / 2, 224);
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText('PRESS SPACE OR CLICK TO LAUNCH', W / 2, 276);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  window.__ggaStep = step;
+  window.__ggaScore = () => bestScore;
+  window.__ggaMeta = () => ({ state, score, bestScore, combo });
+  render();
+})();
+</script>
+</body>
+</html>

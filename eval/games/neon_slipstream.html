@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Neon Slipstream — GGA Racing Reflex Benchmark</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0a0a0f; overflow: hidden; }
+  canvas { display: block; margin: 0 auto; background: #0d1117; }
+</style>
+</head>
+<body>
+<canvas id="c" width="640" height="640"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const W = 640, H = 640;
+
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  let state = 'menu';
+  let rng = mulberry32(20260927);
+  let score = 0, bestScore = 0, hp = 100, simTime = 0, scrollY = 0;
+  let px = 320, py = 460;
+  let keys = new Set();
+  let items = [];
+
+  function trackX(worldY) {
+    return 320 + Math.sin(worldY * 0.0068) * 145 + Math.cos(worldY * 0.0031) * 58;
+  }
+
+  function startRun() {
+    rng = mulberry32(20260927);
+    state = 'playing';
+    score = 0;
+    hp = 100;
+    scrollY = 0;
+    px = trackX(460);
+    py = 460;
+    items = [];
+    for (let i = 1; i <= 18; i++) {
+      const wy = i * 165;
+      const tx = trackX(wy);
+      const isBlue = i % 3 === 0;
+      items.push({
+        x: isBlue ? tx + (rng() - 0.5) * 44 : tx + (rng() > 0.5 ? 55 : -55),
+        wy,
+        kind: isBlue ? 'heal' : 'hazard',
+        alive: true,
+      });
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    keys.add(e.key);
+    keys.add(e.code);
+    if ((e.code === 'Space' || e.key === ' ') && state === 'menu') {
+      startRun();
+    }
+  });
+  window.addEventListener('keyup', e => {
+    keys.delete(e.key);
+    keys.delete(e.code);
+  });
+
+  function step(dtMs) {
+    const dt = dtMs / 1000.0;
+    simTime += dt;
+    if (state === 'playing') {
+      const spd = 285;
+      if (keys.has('ArrowLeft') || keys.has('a')) px -= spd * dt;
+      if (keys.has('ArrowRight') || keys.has('d')) px += spd * dt;
+      if (keys.has('ArrowUp') || keys.has('w')) py -= spd * 0.7 * dt;
+      if (keys.has('ArrowDown') || keys.has('s')) py += spd * 0.7 * dt;
+      px = Math.max(76, Math.min(W - 76, px));
+      py = Math.max(120, Math.min(H - 80, py));
+
+      scrollY += 165 * dt;
+      const lineCenter = trackX(scrollY + (H - py));
+      const dist = Math.abs(px - lineCenter);
+      if (dist <= 38) {
+        score += 12.0 * dt;
+        hp = Math.min(100, hp + 4.0 * dt);
+      } else {
+        hp -= Math.min(28, (dist - 38) * 0.25) * dt;
+      }
+
+      for (const it of items) {
+        if (!it.alive) continue;
+        const sy = H - (it.wy - scrollY);
+        if (sy > H + 40) {
+          it.wy += 18 * 165;
+          const tx = trackX(it.wy);
+          it.x = it.kind === 'heal' ? tx + (rng() - 0.5) * 44 : tx + (rng() > 0.5 ? 54 : -54);
+          it.alive = true;
+          continue;
+        }
+        if (Math.abs(px - it.x) < 24 && Math.abs(py - sy) < 24) {
+          it.alive = false;
+          if (it.kind === 'heal') {
+            hp = Math.min(100, hp + 22);
+            score += 20;
+          } else {
+            hp -= 32;
+          }
+        }
+      }
+
+      bestScore = Math.max(bestScore, Math.round(score));
+      if (hp <= 0) {
+        hp = 0;
+        state = 'menu';
+      }
+    }
+    render();
+  }
+
+  function render() {
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, 0, W, H);
+    // Centered 512x512 playfield (matching GGA Racing viewport structure)
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(64, 64, 512, 512);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(64, 64, 512, 512);
+
+    // HUD
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 18px monospace';
+    ctx.fillText(`SCORE: ${Math.round(score)}`, 70, 42);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillText(`HP: ${Math.round(hp)}%`, 265, 42);
+    ctx.fillStyle = '#facc15';
+    ctx.fillText(`BEST: ${bestScore}`, 435, 42);
+
+    // Draw sinuous green line
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(64, 64, 512, 512);
+    ctx.clip();
+
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 28;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let sy = 64; sy <= 576; sy += 8) {
+      const lx = trackX(scrollY + (H - sy));
+      if (sy === 64) ctx.moveTo(lx, sy);
+      else ctx.lineTo(lx, sy);
+    }
+    ctx.stroke();
+
+    // Items
+    for (const it of items) {
+      if (!it.alive) continue;
+      const sy = H - (it.wy - scrollY);
+      if (sy < 50 || sy > 590) continue;
+      ctx.fillStyle = it.kind === 'heal' ? '#3b82f6' : '#f97316';
+      ctx.fillRect(it.x - 13, sy - 13, 26, 26);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(it.x - 13, sy - 13, 26, 26);
+    }
+
+    // Player marker
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(px, py, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.restore();
+
+    if (state === 'menu') {
+      ctx.fillStyle = 'rgba(5,10,20,0.82)';
+      ctx.fillRect(110, 220, 420, 175);
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(110, 220, 420, 175);
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('NEON SLIPSTREAM', W / 2, 278);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText('PRESS SPACE TO START', W / 2, 338);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  window.__ggaStep = step;
+  window.__ggaScore = () => bestScore;
+  window.__ggaMeta = () => ({ state, score: Math.round(score), bestScore, hp: Math.round(hp) });
+  render();
+})();
+</script>
+</body>
+</html>

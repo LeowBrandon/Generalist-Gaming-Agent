@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Chromatic Lock — Unseen Spatial Click-Puzzle & Dead-Zone Benchmark</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0f1117; overflow: hidden; }
+  canvas { display: block; margin: 0 auto; background: #161b26; }
+</style>
+</head>
+<body>
+<canvas id="c" width="720" height="480"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const W = 720, H = 480;
+
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  let rng = mulberry32(202699);
+  let score = 0, solved = 0, deadClicks = 0, pulseT = 0;
+  const COLS = 4, ROWS = 3;
+  const CW = 110, CH = 96, OX = 140, OY = 112;
+  let activeIdx = 5;
+
+  function nextTarget() {
+    let nxt = Math.floor(rng() * (COLS * ROWS));
+    if (nxt === activeIdx) nxt = (nxt + 3) % (COLS * ROWS);
+    activeIdx = nxt;
+  }
+
+  cv.addEventListener('mousedown', e => {
+    const r = cv.getBoundingClientRect();
+    const mx = (e.clientX - r.left) * (W / r.width);
+    const my = (e.clientY - r.top) * (H / r.height);
+
+    const ar = Math.floor(activeIdx / COLS);
+    const ac = activeIdx % COLS;
+    const tx = OX + ac * CW, ty = OY + ar * CH;
+    if (mx >= tx && mx <= tx + CW - 14 && my >= ty && my <= ty + CH - 14) {
+      solved += 1;
+      score += 100;
+      nextTarget();
+    } else {
+      // Decoy outer border and gray tiles are true dead zones (0 pixel change!)
+      deadClicks += 1;
+    }
+    render();
+  });
+
+  function step(dtMs) {
+    pulseT += dtMs / 1000.0;
+    render();
+  }
+
+  function render() {
+    ctx.fillStyle = '#161b26';
+    ctx.fillRect(0, 0, W, H);
+    // HUD
+    ctx.fillStyle = '#0b101b';
+    ctx.fillRect(0, 0, W, 42);
+    ctx.fillStyle = '#4ade80';
+    ctx.font = 'bold 18px monospace';
+    ctx.fillText(`UNLOCKED: ${solved}`, 18, 27);
+    ctx.fillStyle = '#facc15';
+    ctx.fillText(`SCORE: ${score}`, 220, 27);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(`DEAD CLICKS: ${deadClicks}`, 440, 27);
+
+    // Gray dead-zone decoy frame around outer perimeter
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(24, 58, W - 48, H - 78);
+
+    // 4x3 puzzle lock board
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const idx = r * COLS + c;
+        const x = OX + c * CW, y = OY + r * CH;
+        if (idx === activeIdx) {
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(x, y, CW - 14, CH - 14);
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x, y, CW - 14, CH - 14);
+          ctx.fillStyle = '#052e16';
+          ctx.font = 'bold 20px sans-serif';
+          ctx.fillText('LOCK', x + 22, y + 48);
+        } else {
+          ctx.fillStyle = '#283040';
+          ctx.fillRect(x, y, CW - 14, CH - 14);
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, CW - 14, CH - 14);
+        }
+      }
+    }
+  }
+
+  window.__ggaStep = step;
+  window.__ggaScore = () => score;
+  window.__ggaMeta = () => ({ score, solved, deadClicks, activeIdx });
+  render();
+})();
+</script>
+</body>
+</html>
