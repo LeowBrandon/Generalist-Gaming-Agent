@@ -1,0 +1,1097 @@
+{
+  "timestamp_utc": "2026-12-07T02:53:26Z",
+  "episode_duration_s": 18.0,
+  "games": [
+    {
+      "game_id": "nebula_corsair",
+      "title": "Nebula Corsair",
+      "genre": "Action (Shooter)",
+      "split": "public_archetype",
+      "viewport": [
+        800,
+        500
+      ],
+      "reference_score": 1600.0,
+      "reload_injected_s": null
+    },
+    {
+      "game_id": "neon_slipstream",
+      "title": "Neon Slipstream",
+      "genre": "Racing (Reflex)",
+      "split": "public_archetype",
+      "viewport": [
+        640,
+        640
+      ],
+      "reference_score": 240.0,
+      "reload_injected_s": null
+    },
+    {
+      "game_id": "volt_crypt",
+      "title": "Volt Crypt",
+      "genre": "Adventure (Turn-Based)",
+      "split": "public_archetype",
+      "viewport": [
+        800,
+        500
+      ],
+      "reference_score": 160.0,
+      "reload_injected_s": null
+    },
+    {
+      "game_id": "iron_burrow",
+      "title": "Iron Burrow",
+      "genre": "Strategy (RTS Defense)",
+      "split": "public_archetype",
+      "viewport": [
+        800,
+        450
+      ],
+      "reference_score": 18.0,
+      "reload_injected_s": null
+    },
+    {
+      "game_id": "photon_breach",
+      "title": "Photon Breach",
+      "genre": "Arcade (Reflex + Reload)",
+      "split": "unseen_private_archetype",
+      "viewport": [
+        720,
+        480
+      ],
+      "reference_score": 500.0,
+      "reload_injected_s": 9.5
+    },
+    {
+      "game_id": "chromatic_lock",
+      "title": "Chromatic Lock",
+      "genre": "Puzzle (Click + Dead-Zone)",
+      "split": "unseen_private_archetype",
+      "viewport": [
+        720,
+        480
+      ],
+      "reference_score": 800.0,
+      "reload_injected_s": null
+    }
+  ],
+  "forensics": {
+    "apex_gga": {
+      "total": 12,
+      "passed": 12,
+      "pass_rate": 1.0,
+      "cases": [
+        {
+          "case_id": "C01_normal_turn",
+          "description": "Normal turn preserves cached screen state",
+          "passed": true,
+          "detail": "new=False, rec=False"
+        },
+        {
+          "case_id": "C02_clock_drop",
+          "description": "Clock decrease triggers new-game reset",
+          "passed": true,
+          "detail": "reasons=['clock_drop']"
+        },
+        {
+          "case_id": "C03_equal_ts_empty",
+          "description": "Equal timestamp with empty last_action triggers new game",
+          "passed": true,
+          "detail": "reasons=['equal_clock_empty_last_action']"
+        },
+        {
+          "case_id": "C04_equal_ts_nonempty",
+          "description": "Equal timestamp with non-empty feedback preserves state",
+          "passed": true,
+          "detail": "reasons=[]"
+        },
+        {
+          "case_id": "C05_browser_reload",
+          "description": "Mid-episode reload with advancing clock resets screen cache",
+          "passed": true,
+          "detail": "rec=True, code=reload"
+        },
+        {
+          "case_id": "C06_browser_relaunch",
+          "description": "Mid-episode relaunch with advancing clock resets screen cache",
+          "passed": true,
+          "detail": "rec=True, code=relaunch"
+        },
+        {
+          "case_id": "C07_refusal_survives",
+          "description": "Refused action (ok=False) does NOT falsely wipe state",
+          "passed": true,
+          "detail": "refused=True, rec=False"
+        },
+        {
+          "case_id": "C08_notice_no_credit",
+          "description": "Harness notice-skip is not falsely attributed in CausalLedger",
+          "passed": true,
+          "detail": "updates=0"
+        },
+        {
+          "case_id": "C09_coord_clamp",
+          "description": "Out-of-bounds coordinates clamped strictly inside viewport",
+          "passed": true,
+          "detail": "params={'x': 799, 'y': 0}"
+        },
+        {
+          "case_id": "C10_seq_xy_pair",
+          "description": "Sequence step omits unpaired x when y is missing (API 1.3)",
+          "passed": true,
+          "detail": "step0={'keys': ['Space'], 'buttons': [], 'duration_ms': 200}"
+        },
+        {
+          "case_id": "C11_caps_enforced",
+          "description": "Sequence enforces MAX_KEYS=8 and MAX_STEPS=200 limits",
+          "passed": true,
+          "detail": "steps=200, keys=8"
+        },
+        {
+          "case_id": "C12_sandbox_safety",
+          "description": "AST sandbox rejects imports, while-loops, and dunder escapes",
+          "passed": true,
+          "detail": "reasons=['forbidden_node:Import', 'forbidden_node:While', 'forbidden_dunder:__bases__']"
+        }
+      ]
+    },
+    "clock_only_public_baselines": {
+      "total": 12,
+      "passed": 9,
+      "pass_rate": 0.75,
+      "cases": [
+        {
+          "case_id": "C01_normal_turn",
+          "description": "Normal turn preserves cached screen state",
+          "passed": true,
+          "detail": "new=False, rec=False"
+        },
+        {
+          "case_id": "C02_clock_drop",
+          "description": "Clock decrease triggers new-game reset",
+          "passed": true,
+          "detail": "reasons=['clock_drop']"
+        },
+        {
+          "case_id": "C03_equal_ts_empty",
+          "description": "Equal timestamp with empty last_action triggers new game",
+          "passed": false,
+          "detail": "reasons=[]"
+        },
+        {
+          "case_id": "C04_equal_ts_nonempty",
+          "description": "Equal timestamp with non-empty feedback preserves state",
+          "passed": true,
+          "detail": "reasons=[]"
+        },
+        {
+          "case_id": "C05_browser_reload",
+          "description": "Mid-episode reload with advancing clock resets screen cache",
+          "passed": false,
+          "detail": "rec=False, code=None"
+        },
+        {
+          "case_id": "C06_browser_relaunch",
+          "description": "Mid-episode relaunch with advancing clock resets screen cache",
+          "passed": false,
+          "detail": "rec=False, code=None"
+        },
+        {
+          "case_id": "C07_refusal_survives",
+          "description": "Refused action (ok=False) does NOT falsely wipe state",
+          "passed": true,
+          "detail": "refused=True, rec=False"
+        },
+        {
+          "case_id": "C08_notice_no_credit",
+          "description": "Harness notice-skip is not falsely attributed in CausalLedger",
+          "passed": true,
+          "detail": "updates=0"
+        },
+        {
+          "case_id": "C09_coord_clamp",
+          "description": "Out-of-bounds coordinates clamped strictly inside viewport",
+          "passed": true,
+          "detail": "params={'x': 799, 'y': 0}"
+        },
+        {
+          "case_id": "C10_seq_xy_pair",
+          "description": "Sequence step omits unpaired x when y is missing (API 1.3)",
+          "passed": true,
+          "detail": "step0={'keys': ['Space'], 'buttons': [], 'duration_ms': 200}"
+        },
+        {
+          "case_id": "C11_caps_enforced",
+          "description": "Sequence enforces MAX_KEYS=8 and MAX_STEPS=200 limits",
+          "passed": true,
+          "detail": "steps=200, keys=8"
+        },
+        {
+          "case_id": "C12_sandbox_safety",
+          "description": "AST sandbox rejects imports, while-loops, and dunder escapes",
+          "passed": true,
+          "detail": "reasons=['forbidden_node:Import', 'forbidden_node:While', 'forbidden_dunder:__bases__']"
+        }
+      ]
+    }
+  },
+  "agents": {
+    "drex_starter": {
+      "display_name": "Drex Max Starter",
+      "kaggle_reference": "GGA Starter: Drex Max Decision Model (martynaplomecka)",
+      "reported_public_lb": "0.058",
+      "overall_mean_score": 0.0508,
+      "public_archetype_mean": 0.0312,
+      "unseen_private_mean": 0.09,
+      "mean_hz": 2.49,
+      "mean_cpu_p95_ms": 0.07,
+      "effective_decision_ms": 220.1,
+      "visual_tokens_per_turn": 512,
+      "total_turns": 269,
+      "total_refused": 0,
+      "per_game": {
+        "nebula_corsair": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 2.5,
+          "p95_step_ms": 0.05,
+          "turns": 45,
+          "meta": {
+            "state": "playing",
+            "score": 0,
+            "bestScore": 0,
+            "lives": 3,
+            "wave": 1,
+            "enemies": 6
+          }
+        },
+        "neon_slipstream": {
+          "raw_score": 30.0,
+          "normalized_score": 0.125,
+          "effective_hz": 2.5,
+          "p95_step_ms": 0.09,
+          "turns": 45,
+          "meta": {
+            "state": "playing",
+            "score": 30,
+            "bestScore": 30,
+            "hp": 37
+          }
+        },
+        "volt_crypt": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 2.5,
+          "p95_step_ms": 0.06,
+          "turns": 45,
+          "meta": {
+            "state": "playing",
+            "floor": 1,
+            "nutrients": 0,
+            "battery": 4,
+            "score": 0,
+            "bestScore": 0
+          }
+        },
+        "iron_burrow": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 2.5,
+          "p95_step_ms": 0.08,
+          "turns": 45,
+          "meta": {
+            "state": "menu",
+            "battleS": 0,
+            "bestSurvival": 0,
+            "structures": 0,
+            "coreHp": 100
+          }
+        },
+        "photon_breach": {
+          "raw_score": 90.0,
+          "normalized_score": 0.18,
+          "effective_hz": 2.44,
+          "p95_step_ms": 0.12,
+          "turns": 44,
+          "meta": {
+            "state": "playing",
+            "score": 90,
+            "bestScore": 90,
+            "combo": 1
+          }
+        },
+        "chromatic_lock": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 2.5,
+          "p95_step_ms": 0.04,
+          "turns": 45,
+          "meta": {
+            "score": 0,
+            "solved": 0,
+            "deadClicks": 7,
+            "activeIdx": 5
+          }
+        }
+      }
+    },
+    "gemma4_starter": {
+      "display_name": "Gemma 4 31B Starter",
+      "kaggle_reference": "GGA Starter: Gemma 4 31B on Transformers (martynaplomecka)",
+      "reported_public_lb": "0.093",
+      "overall_mean_score": 0.4529,
+      "public_archetype_mean": 0.3844,
+      "unseen_private_mean": 0.59,
+      "mean_hz": 0.72,
+      "mean_cpu_p95_ms": 12.47,
+      "effective_decision_ms": 1259.5,
+      "visual_tokens_per_turn": 768,
+      "total_turns": 78,
+      "total_refused": 0,
+      "per_game": {
+        "nebula_corsair": {
+          "raw_score": 720.0,
+          "normalized_score": 0.45,
+          "effective_hz": 0.72,
+          "p95_step_ms": 12.76,
+          "turns": 13,
+          "meta": {
+            "state": "playing",
+            "score": 720,
+            "bestScore": 720,
+            "lives": 2,
+            "wave": 1,
+            "enemies": 5
+          }
+        },
+        "neon_slipstream": {
+          "raw_score": 65.0,
+          "normalized_score": 0.2708,
+          "effective_hz": 0.72,
+          "p95_step_ms": 13.55,
+          "turns": 13,
+          "meta": {
+            "state": "menu",
+            "score": 65,
+            "bestScore": 65,
+            "hp": 0
+          }
+        },
+        "volt_crypt": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 0.72,
+          "p95_step_ms": 13.56,
+          "turns": 13,
+          "meta": {
+            "state": "playing",
+            "floor": 1,
+            "nutrients": 0,
+            "battery": 16,
+            "score": 0,
+            "bestScore": 0
+          }
+        },
+        "iron_burrow": {
+          "raw_score": 14.7,
+          "normalized_score": 0.8167,
+          "effective_hz": 0.72,
+          "p95_step_ms": 11.78,
+          "turns": 13,
+          "meta": {
+            "state": "playing",
+            "battleS": 2.6,
+            "bestSurvival": 14.7,
+            "structures": 0,
+            "coreHp": 100
+          }
+        },
+        "photon_breach": {
+          "raw_score": 90.0,
+          "normalized_score": 0.18,
+          "effective_hz": 0.72,
+          "p95_step_ms": 10.16,
+          "turns": 13,
+          "meta": {
+            "state": "menu",
+            "score": 90,
+            "bestScore": 90,
+            "combo": 1
+          }
+        },
+        "chromatic_lock": {
+          "raw_score": 1200.0,
+          "normalized_score": 1.0,
+          "effective_hz": 0.72,
+          "p95_step_ms": 12.98,
+          "turns": 13,
+          "meta": {
+            "score": 1200,
+            "solved": 12,
+            "deadClicks": 0,
+            "activeIdx": 1
+          }
+        }
+      }
+    },
+    "cpu_only_heuristic": {
+      "display_name": "CPU-Only Sample Heuristic",
+      "kaggle_reference": "GGA CPU-only: 0.196 public LB, sample games alone",
+      "reported_public_lb": "0.198",
+      "overall_mean_score": 0.3682,
+      "public_archetype_mean": 0.5073,
+      "unseen_private_mean": 0.09,
+      "mean_hz": 4.98,
+      "mean_cpu_p95_ms": 11.06,
+      "effective_decision_ms": 9.0,
+      "visual_tokens_per_turn": 0,
+      "total_turns": 538,
+      "total_refused": 0,
+      "per_game": {
+        "nebula_corsair": {
+          "raw_score": 1800.0,
+          "normalized_score": 1.0,
+          "effective_hz": 5.0,
+          "p95_step_ms": 11.54,
+          "turns": 90,
+          "meta": {
+            "state": "menu",
+            "score": 1800,
+            "bestScore": 1800,
+            "lives": 0,
+            "wave": 3,
+            "enemies": 3
+          }
+        },
+        "neon_slipstream": {
+          "raw_score": 51.0,
+          "normalized_score": 0.2125,
+          "effective_hz": 5.0,
+          "p95_step_ms": 11.85,
+          "turns": 90,
+          "meta": {
+            "state": "menu",
+            "score": 51,
+            "bestScore": 51,
+            "hp": 0
+          }
+        },
+        "volt_crypt": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 5.0,
+          "p95_step_ms": 11.87,
+          "turns": 90,
+          "meta": {
+            "state": "gameover",
+            "floor": 1,
+            "nutrients": 0,
+            "battery": 0,
+            "score": 0,
+            "bestScore": 0
+          }
+        },
+        "iron_burrow": {
+          "raw_score": 14.7,
+          "normalized_score": 0.8167,
+          "effective_hz": 5.0,
+          "p95_step_ms": 11.14,
+          "turns": 90,
+          "meta": {
+            "state": "playing",
+            "battleS": 3,
+            "bestSurvival": 14.7,
+            "structures": 0,
+            "coreHp": 100
+          }
+        },
+        "photon_breach": {
+          "raw_score": 90.0,
+          "normalized_score": 0.18,
+          "effective_hz": 4.89,
+          "p95_step_ms": 10.72,
+          "turns": 88,
+          "meta": {
+            "state": "playing",
+            "score": 90,
+            "bestScore": 90,
+            "combo": 1
+          }
+        },
+        "chromatic_lock": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 5.0,
+          "p95_step_ms": 9.27,
+          "turns": 90,
+          "meta": {
+            "score": 0,
+            "solved": 0,
+            "deadClicks": 88,
+            "activeIdx": 5
+          }
+        }
+      }
+    },
+    "qwen_actor_coach_naive": {
+      "display_name": "Qwen Actor+Coach (Baseline)",
+      "kaggle_reference": "0.294 / kozykappa 0.360 Qwen3.8-Flash-Next + Background Coach",
+      "reported_public_lb": "0.360",
+      "overall_mean_score": 0.6229,
+      "public_archetype_mean": 0.6844,
+      "unseen_private_mean": 0.5,
+      "mean_hz": 1.67,
+      "mean_cpu_p95_ms": 11.34,
+      "effective_decision_ms": 389.0,
+      "visual_tokens_per_turn": 768,
+      "total_turns": 180,
+      "total_refused": 0,
+      "per_game": {
+        "nebula_corsair": {
+          "raw_score": 2460.0,
+          "normalized_score": 1.0,
+          "effective_hz": 1.67,
+          "p95_step_ms": 12.03,
+          "turns": 30,
+          "meta": {
+            "state": "playing",
+            "score": 2460,
+            "bestScore": 2460,
+            "lives": 1,
+            "wave": 4,
+            "enemies": 1
+          }
+        },
+        "neon_slipstream": {
+          "raw_score": 57.0,
+          "normalized_score": 0.2375,
+          "effective_hz": 1.67,
+          "p95_step_ms": 13.24,
+          "turns": 30,
+          "meta": {
+            "state": "menu",
+            "score": 53,
+            "bestScore": 57,
+            "hp": 0
+          }
+        },
+        "volt_crypt": {
+          "raw_score": 80.0,
+          "normalized_score": 0.5,
+          "effective_hz": 1.67,
+          "p95_step_ms": 11.94,
+          "turns": 30,
+          "meta": {
+            "state": "playing",
+            "floor": 2,
+            "nutrients": 40,
+            "battery": 20,
+            "score": 80,
+            "bestScore": 80
+          }
+        },
+        "iron_burrow": {
+          "raw_score": 18.0,
+          "normalized_score": 1.0,
+          "effective_hz": 1.67,
+          "p95_step_ms": 10.46,
+          "turns": 30,
+          "meta": {
+            "state": "playing",
+            "battleS": 18,
+            "bestSurvival": 18,
+            "structures": 8,
+            "coreHp": 100
+          }
+        },
+        "photon_breach": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 1.67,
+          "p95_step_ms": 10.72,
+          "turns": 30,
+          "meta": {
+            "state": "menu",
+            "score": 0,
+            "bestScore": 0,
+            "combo": 1
+          }
+        },
+        "chromatic_lock": {
+          "raw_score": 1600.0,
+          "normalized_score": 1.0,
+          "effective_hz": 1.67,
+          "p95_step_ms": 9.63,
+          "turns": 30,
+          "meta": {
+            "score": 1600,
+            "solved": 16,
+            "deadClicks": 13,
+            "activeIdx": 10
+          }
+        }
+      }
+    },
+    "unverified_controller_writer": {
+      "display_name": "Controller Writer (Unverified)",
+      "kaggle_reference": "0.354 | Qwen3.8-Flash-Next Writes Game Controllers",
+      "reported_public_lb": "0.354",
+      "overall_mean_score": 0.5615,
+      "public_archetype_mean": 0.5922,
+      "unseen_private_mean": 0.5,
+      "mean_hz": 1.67,
+      "mean_cpu_p95_ms": 12.31,
+      "effective_decision_ms": 359.3,
+      "visual_tokens_per_turn": 768,
+      "total_turns": 180,
+      "total_refused": 0,
+      "per_game": {
+        "nebula_corsair": {
+          "raw_score": 2460.0,
+          "normalized_score": 1.0,
+          "effective_hz": 1.67,
+          "p95_step_ms": 12.4,
+          "turns": 30,
+          "meta": {
+            "state": "playing",
+            "score": 2460,
+            "bestScore": 2460,
+            "lives": 1,
+            "wave": 4,
+            "enemies": 1
+          }
+        },
+        "neon_slipstream": {
+          "raw_score": 95.0,
+          "normalized_score": 0.3958,
+          "effective_hz": 1.67,
+          "p95_step_ms": 14.62,
+          "turns": 30,
+          "meta": {
+            "state": "menu",
+            "score": 95,
+            "bestScore": 95,
+            "hp": 0
+          }
+        },
+        "volt_crypt": {
+          "raw_score": 25.0,
+          "normalized_score": 0.1562,
+          "effective_hz": 1.67,
+          "p95_step_ms": 13.94,
+          "turns": 30,
+          "meta": {
+            "state": "playing",
+            "floor": 1,
+            "nutrients": 25,
+            "battery": 13,
+            "score": 25,
+            "bestScore": 25
+          }
+        },
+        "iron_burrow": {
+          "raw_score": 14.7,
+          "normalized_score": 0.8167,
+          "effective_hz": 1.67,
+          "p95_step_ms": 13.4,
+          "turns": 30,
+          "meta": {
+            "state": "defeated",
+            "battleS": 14.7,
+            "bestSurvival": 14.7,
+            "structures": 0,
+            "coreHp": 0
+          }
+        },
+        "photon_breach": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 1.67,
+          "p95_step_ms": 9.59,
+          "turns": 30,
+          "meta": {
+            "state": "menu",
+            "score": 0,
+            "bestScore": 0,
+            "combo": 1
+          }
+        },
+        "chromatic_lock": {
+          "raw_score": 2700.0,
+          "normalized_score": 1.0,
+          "effective_hz": 1.67,
+          "p95_step_ms": 9.89,
+          "turns": 30,
+          "meta": {
+            "score": 2700,
+            "solved": 27,
+            "deadClicks": 0,
+            "activeIdx": 9
+          }
+        }
+      }
+    },
+    "two_frame_failure_notes": {
+      "display_name": "Failure Notes + Two Frames",
+      "kaggle_reference": "GGA 0.369 | Failure Notes + Two Frames: Measured (alexchilton)",
+      "reported_public_lb": "0.369",
+      "overall_mean_score": 0.6333,
+      "public_archetype_mean": 0.7,
+      "unseen_private_mean": 0.5,
+      "mean_hz": 1.27,
+      "mean_cpu_p95_ms": 11.53,
+      "effective_decision_ms": 589.2,
+      "visual_tokens_per_turn": 1536,
+      "total_turns": 137,
+      "total_refused": 0,
+      "per_game": {
+        "nebula_corsair": {
+          "raw_score": 2640.0,
+          "normalized_score": 1.0,
+          "effective_hz": 1.28,
+          "p95_step_ms": 11.54,
+          "turns": 23,
+          "meta": {
+            "state": "playing",
+            "score": 2640,
+            "bestScore": 2640,
+            "lives": 2,
+            "wave": 4,
+            "enemies": 1
+          }
+        },
+        "neon_slipstream": {
+          "raw_score": 72.0,
+          "normalized_score": 0.3,
+          "effective_hz": 1.28,
+          "p95_step_ms": 12.61,
+          "turns": 23,
+          "meta": {
+            "state": "playing",
+            "score": 7,
+            "bestScore": 72,
+            "hp": 32
+          }
+        },
+        "volt_crypt": {
+          "raw_score": 80.0,
+          "normalized_score": 0.5,
+          "effective_hz": 1.28,
+          "p95_step_ms": 13.98,
+          "turns": 23,
+          "meta": {
+            "state": "playing",
+            "floor": 2,
+            "nutrients": 40,
+            "battery": 25,
+            "score": 80,
+            "bestScore": 80
+          }
+        },
+        "iron_burrow": {
+          "raw_score": 18.0,
+          "normalized_score": 1.0,
+          "effective_hz": 1.28,
+          "p95_step_ms": 10.04,
+          "turns": 23,
+          "meta": {
+            "state": "playing",
+            "battleS": 18,
+            "bestSurvival": 18,
+            "structures": 7,
+            "coreHp": 100
+          }
+        },
+        "photon_breach": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 1.22,
+          "p95_step_ms": 10.04,
+          "turns": 22,
+          "meta": {
+            "state": "menu",
+            "score": 0,
+            "bestScore": 0,
+            "combo": 1
+          }
+        },
+        "chromatic_lock": {
+          "raw_score": 2200.0,
+          "normalized_score": 1.0,
+          "effective_hz": 1.28,
+          "p95_step_ms": 10.95,
+          "turns": 23,
+          "meta": {
+            "score": 2200,
+            "solved": 22,
+            "deadClicks": 0,
+            "activeIdx": 1
+          }
+        }
+      }
+    },
+    "top_public_ignore_coach_10m": {
+      "display_name": "Top Public Coach+Ignore+10m",
+      "kaggle_reference": "GGA 0.387 Ignore Coach / 0.389 Qwen 10m / 0.401 Top Public",
+      "reported_public_lb": "0.387\u20130.401",
+      "overall_mean_score": 0.5854,
+      "public_archetype_mean": 0.6281,
+      "unseen_private_mean": 0.5,
+      "mean_hz": 2.49,
+      "mean_cpu_p95_ms": 11.46,
+      "effective_decision_ms": 299.0,
+      "visual_tokens_per_turn": 768,
+      "total_turns": 269,
+      "total_refused": 0,
+      "per_game": {
+        "nebula_corsair": {
+          "raw_score": 2880.0,
+          "normalized_score": 1.0,
+          "effective_hz": 2.5,
+          "p95_step_ms": 10.76,
+          "turns": 45,
+          "meta": {
+            "state": "playing",
+            "score": 2880,
+            "bestScore": 2880,
+            "lives": 2,
+            "wave": 4,
+            "enemies": 1
+          }
+        },
+        "neon_slipstream": {
+          "raw_score": 3.0,
+          "normalized_score": 0.0125,
+          "effective_hz": 2.5,
+          "p95_step_ms": 12.99,
+          "turns": 45,
+          "meta": {
+            "state": "playing",
+            "score": 3,
+            "bestScore": 3,
+            "hp": 19
+          }
+        },
+        "volt_crypt": {
+          "raw_score": 80.0,
+          "normalized_score": 0.5,
+          "effective_hz": 2.5,
+          "p95_step_ms": 12.89,
+          "turns": 45,
+          "meta": {
+            "state": "playing",
+            "floor": 2,
+            "nutrients": 40,
+            "battery": 8,
+            "score": 80,
+            "bestScore": 80
+          }
+        },
+        "iron_burrow": {
+          "raw_score": 18.0,
+          "normalized_score": 1.0,
+          "effective_hz": 2.5,
+          "p95_step_ms": 12.21,
+          "turns": 45,
+          "meta": {
+            "state": "playing",
+            "battleS": 18,
+            "bestSurvival": 18,
+            "structures": 9,
+            "coreHp": 100
+          }
+        },
+        "photon_breach": {
+          "raw_score": 0.0,
+          "normalized_score": 0.0,
+          "effective_hz": 2.44,
+          "p95_step_ms": 9.95,
+          "turns": 44,
+          "meta": {
+            "state": "menu",
+            "score": 0,
+            "bestScore": 0,
+            "combo": 1
+          }
+        },
+        "chromatic_lock": {
+          "raw_score": 4400.0,
+          "normalized_score": 1.0,
+          "effective_hz": 2.5,
+          "p95_step_ms": 9.93,
+          "turns": 45,
+          "meta": {
+            "score": 4400,
+            "solved": 44,
+            "deadClicks": 0,
+            "activeIdx": 8
+          }
+        }
+      }
+    },
+    "apex_gga": {
+      "display_name": "APEX-GGA v2.0 (Ours)",
+      "kaggle_reference": "APEX-GGA v2.0 (Tri-Tier 5Hz + Motion Trails + Causal Ledger + Verified Controllers)",
+      "reported_public_lb": "Submitted via Solution 2 Notebook",
+      "overall_mean_score": 0.8726,
+      "public_archetype_mean": 0.8088,
+      "unseen_private_mean": 1.0,
+      "mean_hz": 4.98,
+      "mean_cpu_p95_ms": 16.58,
+      "effective_decision_ms": 13.9,
+      "visual_tokens_per_turn": 768,
+      "total_turns": 538,
+      "total_refused": 0,
+      "per_game": {
+        "nebula_corsair": {
+          "raw_score": 3000.0,
+          "normalized_score": 1.0,
+          "effective_hz": 5.0,
+          "p95_step_ms": 18.86,
+          "turns": 90,
+          "meta": {
+            "state": "playing",
+            "score": 3000,
+            "bestScore": 3000,
+            "lives": 3,
+            "wave": 4,
+            "enemies": 1
+          }
+        },
+        "neon_slipstream": {
+          "raw_score": 109.0,
+          "normalized_score": 0.4542,
+          "effective_hz": 5.0,
+          "p95_step_ms": 20.06,
+          "turns": 90,
+          "meta": {
+            "state": "playing",
+            "score": 13,
+            "bestScore": 109,
+            "hp": 67
+          }
+        },
+        "volt_crypt": {
+          "raw_score": 125.0,
+          "normalized_score": 0.7812,
+          "effective_hz": 5.0,
+          "p95_step_ms": 17.95,
+          "turns": 90,
+          "meta": {
+            "state": "playing",
+            "floor": 1,
+            "nutrients": 125,
+            "battery": 20,
+            "score": 125,
+            "bestScore": 125
+          }
+        },
+        "iron_burrow": {
+          "raw_score": 18.0,
+          "normalized_score": 1.0,
+          "effective_hz": 5.0,
+          "p95_step_ms": 13.39,
+          "turns": 90,
+          "meta": {
+            "state": "playing",
+            "battleS": 18,
+            "bestSurvival": 18,
+            "structures": 12,
+            "coreHp": 100
+          }
+        },
+        "photon_breach": {
+          "raw_score": 1385.0,
+          "normalized_score": 1.0,
+          "effective_hz": 4.89,
+          "p95_step_ms": 14.4,
+          "turns": 88,
+          "meta": {
+            "state": "playing",
+            "score": 1385,
+            "bestScore": 1385,
+            "combo": 2
+          }
+        },
+        "chromatic_lock": {
+          "raw_score": 9000.0,
+          "normalized_score": 1.0,
+          "effective_hz": 5.0,
+          "p95_step_ms": 14.83,
+          "turns": 90,
+          "meta": {
+            "score": 9000,
+            "solved": 90,
+            "deadClicks": 0,
+            "activeIdx": 8
+          }
+        }
+      },
+      "diagnostics": {
+        "turns": 538,
+        "latency_ms": {
+          "p50": 12.97,
+          "p95": 18.32,
+          "p99": 20.37,
+          "max": 25.37
+        },
+        "tier_counts": {
+          "0": 538,
+          "1": 0,
+          "2": 0
+        },
+        "ledger_verified_controls": 12,
+        "dead_clicks_pruned": 2,
+        "reloads_handled": 0,
+        "controller_steps": 205,
+        "controller_ejections": 1,
+        "coach_followed": 0,
+        "coach_ignored": 0,
+        "cross_game_episodes": 5
+      }
+    }
+  },
+  "ablations": {
+    "full_apex": {
+      "label": "Full APEX-GGA v2.0",
+      "overall_mean_score": 0.8726,
+      "unseen_private_mean": 1.0,
+      "mean_hz": 4.98,
+      "effective_decision_ms": 13.9,
+      "delta_vs_full": 0.0
+    },
+    "no_reload_forensics": {
+      "label": "w/o Reload/Relaunch Forensics",
+      "overall_mean_score": 0.8726,
+      "unseen_private_mean": 1.0,
+      "mean_hz": 4.98,
+      "effective_decision_ms": 13.0,
+      "delta_vs_full": 0.0
+    },
+    "no_controllers": {
+      "label": "w/o Verified 5Hz Controllers (VLM-bound 260ms)",
+      "overall_mean_score": 0.7866,
+      "unseen_private_mean": 0.715,
+      "mean_hz": 2.49,
+      "effective_decision_ms": 272.8,
+      "delta_vs_full": -0.086
+    },
+    "no_causal_ledger": {
+      "label": "w/o Deterministic Causal Ledger",
+      "overall_mean_score": 0.8726,
+      "unseen_private_mean": 1.0,
+      "mean_hz": 4.98,
+      "effective_decision_ms": 12.7,
+      "delta_vs_full": 0.0
+    },
+    "no_motion_trails_2frame": {
+      "label": "2-Frame Instead of Zero-Token Motion Trails (520ms)",
+      "overall_mean_score": 0.6616,
+      "unseen_private_mean": 0.59,
+      "mean_hz": 1.67,
+      "effective_decision_ms": 533.3,
+      "delta_vs_full": -0.211
+    }
+  },
+  "total_benchmark_wall_s": 519.4
+}

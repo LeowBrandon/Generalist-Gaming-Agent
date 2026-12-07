@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Iron Burrow — GGA Strategy RTS Benchmark</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0d0f12; overflow: hidden; }
+  canvas { display: block; margin: 0 auto; background: #14181f; }
+</style>
+</head>
+<body>
+<canvas id="c" width="800" height="450"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const W = 800, H = 450;
+
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  let state = 'menu'; // menu | playing | defeated
+  let rng = mulberry32(20261104);
+  let battleS = 0, bestSurvival = 0, minerals = 60, coreHp = 100;
+  let core = { x: 260, y: 235 };
+  let camX = 0;
+  let mouse = { x: 400, y: 225 };
+  let structures = [], creeps = [], rocks = [];
+  let spawnTimer = 0;
+
+  const playBtn = { x: 310, y: 215, w: 180, h: 64 };
+
+  function initRocks() {
+    rocks = [];
+    for (let i = 0; i < 14; i++) {
+      rocks.push({ x: 330 + (i % 5) * 65, y: 120 + Math.floor(i / 5) * 95, hp: 1 });
+    }
+  }
+
+  function startBattle() {
+    rng = mulberry32(20261104);
+    state = 'playing';
+    battleS = 0;
+    minerals = 60;
+    coreHp = 100;
+    core = { x: 260, y: 235 };
+    camX = 0;
+    structures = [];
+    creeps = [];
+    spawnTimer = 1.6;
+    initRocks();
+  }
+
+  cv.addEventListener('mousemove', e => {
+    const r = cv.getBoundingClientRect();
+    mouse.x = (e.clientX - r.left) * (W / r.width);
+    mouse.y = (e.clientY - r.top) * (H / r.height);
+  });
+
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+
+  cv.addEventListener('mousedown', e => {
+    const r = cv.getBoundingClientRect();
+    mouse.x = (e.clientX - r.left) * (W / r.width);
+    mouse.y = (e.clientY - r.top) * (H / r.height);
+    if (state !== 'playing') {
+      if (mouse.x >= playBtn.x && mouse.x <= playBtn.x + playBtn.w &&
+          mouse.y >= playBtn.y && mouse.y <= playBtn.y + playBtn.h) {
+        startBattle();
+      }
+      return;
+    }
+    const wx = mouse.x + camX, wy = mouse.y;
+    if (e.button === 0) {
+      // Dig nearest rock within radius
+      let dug = false;
+      for (const rk of rocks) {
+        if (rk.hp > 0 && Math.hypot(wx - rk.x, wy - rk.y) < 85) {
+          rk.hp = 0;
+          minerals += 22;
+          dug = true;
+          break;
+        }
+      }
+      if (!dug) minerals += 4;
+    } else if (e.button === 2) {
+      core.x = Math.max(90, Math.min(540, wx));
+      core.y = Math.max(70, Math.min(H - 50, wy));
+    }
+  });
+
+  window.addEventListener('keydown', e => {
+    if (state !== 'playing') return;
+    const k = e.key.toLowerCase();
+    const wx = mouse.x + camX, wy = mouse.y;
+    if ((k === 'q' || k === 'w' || k === 'e' || k === 'r') && minerals >= 25 && structures.length < 12) {
+      const kind = k === 'q' ? 'gen' : 'turret';
+      minerals -= 25;
+      structures.push({ x: Math.max(120, Math.min(680, wx)), y: Math.max(70, Math.min(H - 45, wy)), kind, cd: 0 });
+    }
+  });
+
+  function step(dtMs) {
+    const dt = dtMs / 1000.0;
+    if (state === 'playing') {
+      battleS += dt;
+      // Edge-scroll camera hazard (exact Cavebots mechanic!)
+      if (mouse.x < 45) camX = Math.max(-220, camX - 240 * dt);
+      else if (mouse.x > W - 45) camX = Math.min(260, camX + 240 * dt);
+
+      // Income from generators
+      for (const st of structures) {
+        if (st.kind === 'gen') minerals += 4.5 * dt;
+        else {
+          st.cd -= dt;
+          if (st.cd <= 0 && creeps.length > 0) {
+            let best = null, bd = 260;
+            for (const cr of creeps) {
+              const d = Math.hypot(cr.x - st.x, cr.y - st.y);
+              if (d < bd) { bd = d; best = cr; }
+            }
+            if (best) {
+              best.hp -= 1.4;
+              st.cd = 0.45;
+            }
+          }
+        }
+      }
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        creeps.push({ x: 780, y: 80 + rng() * (H - 130), hp: 2.0 + battleS * 0.08, spd: 52 + battleS * 0.9 });
+        spawnTimer = Math.max(0.75, 2.2 - battleS * 0.03);
+      }
+
+      for (const cr of creeps) {
+        const dx = core.x - cr.x, dy = core.y - cr.y;
+        const d = Math.hypot(dx, dy) || 1;
+        cr.x += (dx / d) * cr.spd * dt;
+        cr.y += (dy / d) * cr.spd * dt;
+        if (d < 26) {
+          coreHp -= 18 * dt;
+        }
+      }
+      creeps = creeps.filter(c => c.hp > 0);
+      bestSurvival = Math.max(bestSurvival, battleS);
+
+      if (coreHp <= 0) {
+        coreHp = 0;
+        state = 'defeated';
+      }
+    }
+    render();
+  }
+
+  function render() {
+    ctx.fillStyle = '#14181f';
+    ctx.fillRect(0, 0, W, H);
+    // HUD
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, W, 38);
+    ctx.fillStyle = '#4ade80';
+    ctx.font = 'bold 17px monospace';
+    ctx.fillText(`SURVIVAL: ${battleS.toFixed(1)}s (BEST ${bestSurvival.toFixed(1)}s)`, 16, 24);
+    ctx.fillStyle = '#facc15';
+    ctx.fillText(`ORE: ${Math.floor(minerals)}`, 390, 24);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(`CORE HP: ${Math.round(coreHp)}%`, 530, 24);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(`BLD: ${structures.length}`, 695, 24);
+
+    if (state !== 'playing') {
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(state === 'menu' ? 'IRON BURROW RTS' : 'CORE DESTROYED', W / 2, 165);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(playBtn.x, playBtn.y, playBtn.w, playBtn.h);
+      ctx.fillStyle = '#052e16';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText(state === 'menu' ? 'PLAY' : 'OK / PLAY', W / 2, playBtn.y + 42);
+      ctx.textAlign = 'left';
+      return;
+    }
+
+    ctx.save();
+    ctx.translate(-camX, 0);
+    // Diggable rocks (yellow-brown)
+    for (const rk of rocks) {
+      if (rk.hp <= 0) continue;
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(rk.x - 18, rk.y - 18, 36, 36);
+    }
+    // Structures
+    for (const st of structures) {
+      ctx.fillStyle = st.kind === 'gen' ? '#22c55e' : '#3b82f6';
+      ctx.fillRect(st.x - 14, st.y - 14, 28, 28);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.strokeRect(st.x - 14, st.y - 14, 28, 28);
+    }
+    // Core (cyan)
+    ctx.fillStyle = '#06b6d4';
+    ctx.beginPath(); ctx.arc(core.x, core.y, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+
+    // Creeps (orange-red)
+    for (const cr of creeps) {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(cr.x, cr.y, 13, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  window.__ggaStep = step;
+  window.__ggaScore = () => Math.round(bestSurvival * 10) / 10;
+  window.__ggaMeta = () => ({ state, battleS: Math.round(battleS*10)/10, bestSurvival: Math.round(bestSurvival*10)/10, structures: structures.length, coreHp: Math.round(coreHp) });
+  render();
+})();
+</script>
+</body>
+</html>
